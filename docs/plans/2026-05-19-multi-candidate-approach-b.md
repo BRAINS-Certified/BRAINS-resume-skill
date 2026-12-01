@@ -3,6 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Prerequisites (both merged to `main`):**
+
 - Approach C (v1.6.0) — introduced the `for_candidate` text column this plan backfills `candidate_id` from. See `docs/plans/2026-05-19-multi-candidate-approach-c.md`.
 - Resume Drift Analytics (v1.7.0) — shipped migration `0004_drift_analytics.py`, the `baseline_history` table, the `resume_versions.is_baseline` column, and the whole `scripts/drift/` package which scopes candidates by `for_candidate` text. This plan therefore claims migration **0005** and includes tasks to re-scope the drift subsystem onto `candidate_id`.
 
@@ -15,11 +16,13 @@
 **Tech Stack:** Python 3.14, SQLite (forward-only migrations + idempotent post-migration backfill), python-docx, reportlab, pytest, Streamlit.
 
 **Out of scope:**
+
 - Removing the Approach C `for_candidate` columns. We keep them as a denormalized cache — cheap, useful for data export, and a tombstone of "what name was on the DOCX when this row was written". Approach C's column becomes a write-only side-channel after this plan lands; reads go through `candidate_id`.
 - Multi-installation sync. Each install still has its own SQLite DB.
 - Per-candidate output directories. `BRAINS_OUTPUTS_DIR` stays installation-wide; per-candidate scoping happens via JD folders, which are unique anyway.
 
 **Pre-flight:**
+
 - Approach C (v1.6.0) and Resume Drift Analytics (v1.7.0) are both merged to `main`. The migrations directory has `0001`–`0004`; this plan adds `0005`.
 - Run the full suite once for a baseline: `"c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest -q` — expect 2 pre-existing baseline failures (`tests/dashboard/test_app_workflows_tab.py::test_workflows_tab_has_three_subheaders`, `tests/tracker/test_query.py::test_weekly_summary_pacing_none_when_no_target`). Those are out of scope; do not fix them. No other failures should exist before starting.
 - Create a feature branch `feature/multi-candidate-approach-b` from `main` before Task 1.
@@ -85,11 +88,12 @@
 ## Task 1: Migration 0005 schema
 
 **Files:**
+
 - Create: `scripts/tracker/migrations/0005_candidates_table.py`
 - Test: `tests/tracker/migrations/test_0005_candidates_table.py`
 
 > **Migration number:** v1.7.0 (Resume Drift Analytics) shipped `0004_drift_analytics.py`. This plan therefore claims **0005**. The migrations directory on `main` has `0001`–`0004`; this is `0005`.
-
+>
 > **Drift-subsystem coupling:** v1.7.0 added `baseline_history` (with a `for_candidate` column) and the partial unique index `ux_resume_versions_baseline_per_candidate` scoped on `COALESCE(for_candidate, '')`. This migration must add `candidate_id` to `baseline_history` too, and rebuild that index on `candidate_id`.
 
 - [ ] **Step 1: Write the failing test**
@@ -194,9 +198,10 @@ def test_migration_recorded(isolated_db):
 
 - [ ] **Step 2: Run test to verify it fails**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker/migrations/test_0005_candidates_table.py -v
 ```
+
 Expected: 8 FAILs.
 
 - [ ] **Step 3: Write the migration**
@@ -263,16 +268,18 @@ def apply(conn: sqlite3.Connection) -> None:
 
 - [ ] **Step 4: Run test to verify it passes**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker/migrations/test_0005_candidates_table.py -v
 ```
+
 Expected: all 8 PASS.
 
 - [ ] **Step 5: Run the full tracker test suite (regressions)**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker -q
 ```
+
 Expected: only the pre-existing `test_weekly_summary_pacing_none_when_no_target` baseline failure. Note: `tests/tracker/migrations/test_0004_drift_analytics.py` has tests that assert the OLD `for_candidate`-scoped index — after this migration those still pass because migration 0004's tests run against a DB at the 0004 schema level (the migration runner applies them in order; 0004's tests build their own isolated DB and only 0004 has run at assert time... actually NO — `open_db()` runs ALL migrations including 0005). If `test_0004_drift_analytics.py::test_partial_unique_index_*` tests fail because the index is now on `candidate_id`, update those tests to reflect that the index moved (the v1.7.0 behaviour is now superseded by 0005). Fix them inline and include in this task's commit.
 
 - [ ] **Step 6: Commit**
@@ -287,6 +294,7 @@ git commit -m "feat(tracker): migration 0005 adds candidates table + candidate_i
 ## Task 2: `Candidate` model + trimmed `Profile`
 
 **Files:**
+
 - Modify: `scripts/tracker/models.py` (add Candidate; trim Profile; add candidate_id to JD/ResumeVersion/CoverLetter)
 - Test: `tests/tracker/test_models.py`
 
@@ -345,9 +353,10 @@ def test_jd_carries_candidate_id():
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker/test_models.py -v -k "candidate"
 ```
+
 Expected: 5 FAILs.
 
 - [ ] **Step 3: Update `scripts/tracker/models.py`**
@@ -380,9 +389,10 @@ class Profile:
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker/test_models.py -v
 ```
+
 Expected: all new PASS. The legacy-shape test (`test_profile_holds_first_last_name`, if present) will now FAIL — delete that test, Task 4 covers the file-level back-compat.
 
 - [ ] **Step 5: Commit**
@@ -397,6 +407,7 @@ git commit -m "feat(tracker): Candidate dataclass + trim Profile to active_candi
 ## Task 3: `scripts/tracker/candidates.py` CRUD
 
 **Files:**
+
 - Create: `scripts/tracker/candidates.py`
 - Test: `tests/tracker/test_candidates.py`
 
@@ -468,9 +479,10 @@ def test_update_candidate(isolated):
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker/test_candidates.py -v
 ```
+
 Expected: 5 FAILs — ImportError.
 
 - [ ] **Step 3: Implement the CRUD module**
@@ -624,9 +636,10 @@ def get_active_candidate() -> Optional[Candidate]:
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker/test_candidates.py -v
 ```
+
 Expected: all PASS.
 
 - [ ] **Step 5: Commit**
@@ -641,6 +654,7 @@ git commit -m "feat(tracker): candidates CRUD module + active-candidate accessor
 ## Task 4: Trimmed `profile.py` with legacy-read back-compat
 
 **Files:**
+
 - Modify: `scripts/tracker/profile.py`
 - Test: `tests/tracker/test_profile.py`
 
@@ -699,9 +713,10 @@ def test_write_profile_writes_trimmed_shape(tmp_path, monkeypatch):
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker/test_profile.py -v
 ```
+
 Expected: FAILs — current code uses the legacy dataclass shape.
 
 - [ ] **Step 3: Update `scripts/tracker/profile.py`**
@@ -769,9 +784,10 @@ def write_profile(profile: Profile) -> None:
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker/test_profile.py -v
 ```
+
 Expected: all PASS.
 
 - [ ] **Step 5: Commit**
@@ -786,6 +802,7 @@ git commit -m "feat(tracker): Profile trimmed to {active_candidate_id, log_hando
 ## Task 5: Idempotent backfill hook
 
 **Files:**
+
 - Create: `scripts/tracker/_post_migration.py`
 - Modify: `scripts/tracker/db.py`
 - Test: `tests/tracker/test_post_migration.py`
@@ -793,6 +810,7 @@ git commit -m "feat(tracker): Profile trimmed to {active_candidate_id, log_hando
 Goal: after migrations run, `db.py` calls `run_b_backfill(conn)`. The hook is idempotent — it inspects state, performs the backfill only if needed, and is safe to call on every `open_db()` (so a partially-completed install converges).
 
 The backfill, when needed:
+
 1. Reads `profile.json` directly (without going through `read_profile()`, so it sees legacy fields).
 2. If `candidates` table is empty AND legacy `first_name` is present in the JSON: inserts a seed candidate from those fields.
 3. For each row in `resume_versions` / `cover_letters` with `candidate_id IS NULL`: if `for_candidate` is set, find or create a candidate by name and link; otherwise link to the seed candidate.
@@ -939,9 +957,10 @@ def test_backfill_is_idempotent(isolated):
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker/test_post_migration.py -v
 ```
+
 Expected: 5 FAILs — module doesn't exist; db.py doesn't call it.
 
 - [ ] **Step 3: Implement the hook**
@@ -1112,14 +1131,16 @@ def _run_post_migration_hooks(conn: sqlite3.Connection) -> None:
 
 - [ ] **Step 5: Run tests to verify they pass**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker/test_post_migration.py -v
 ```
+
 Expected: all 5 PASS. Run the full tracker suite too:
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker -q
 ```
+
 Expected: all green.
 
 - [ ] **Step 6: Commit**
@@ -1134,6 +1155,7 @@ git commit -m "feat(tracker): idempotent post-migration backfill for candidates 
 ## Task 6: `add.py` — candidate_id default = active
 
 **Files:**
+
 - Modify: `scripts/tracker/add.py`
 - Test: `tests/tracker/test_add.py`
 
@@ -1191,9 +1213,10 @@ def test_add_resume_version_no_active_no_override_raises(isolated):
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker/test_add.py -v -k candidate
 ```
+
 Expected: 3 FAILs.
 
 - [ ] **Step 3: Update `scripts/tracker/add.py`**
@@ -1279,9 +1302,10 @@ Add one test to `tests/tracker/test_add.py` covering the reconciled auto-baselin
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker/test_add.py -v
 ```
+
 Expected: all PASS.
 
 - [ ] **Step 5: Commit**
@@ -1296,6 +1320,7 @@ git commit -m "feat(tracker): inserts default candidate_id to active candidate"
 ## Task 7: `query.py` — scope reads to active candidate
 
 **Files:**
+
 - Modify: `scripts/tracker/query.py`
 - Test: `tests/tracker/test_query.py`
 
@@ -1347,9 +1372,10 @@ def test_list_jds_explicit_candidate_id_override(isolated):
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker/test_query.py -v -k candidate
 ```
+
 Expected: FAILs.
 
 - [ ] **Step 3: Update `scripts/tracker/query.py`**
@@ -1439,9 +1465,10 @@ def list_artifacts_for_candidate(name: str) -> list:
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/tracker -q
 ```
+
 Expected: all green.
 
 - [ ] **Step 5: Commit**
@@ -1456,6 +1483,7 @@ git commit -m "feat(tracker): queries scope to active candidate; JOIN-based name
 ## Task 8: `make_artifact_path` resolves to candidate name via candidate_id
 
 **Files:**
+
 - Modify: `scripts/outputs/io.py`
 - Test: `tests/outputs/test_io.py`
 
@@ -1550,9 +1578,10 @@ def test_make_artifact_path_for_candidate_alias_resolves_to_candidate_id(isolate
 
 - [ ] **Step 3: Run tests to verify they fail**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/outputs/test_io.py -v -k candidate
 ```
+
 Expected: 3 FAILs.
 
 - [ ] **Step 4: Update `make_artifact_path`**
@@ -1628,9 +1657,10 @@ Note: This drops the `read_profile().first_name` path entirely; the old `Profile
 
 - [ ] **Step 5: Run tests to verify they pass**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/outputs/test_io.py -v
 ```
+
 Expected: all PASS.
 
 - [ ] **Step 6: Commit**
@@ -1645,6 +1675,7 @@ git commit -m "feat(outputs): make_artifact_path resolves candidate via candidat
 ## Task 9: `ArtifactMeta` + `BrainsCandidateId` DOCX custom property
 
 **Files:**
+
 - Modify: `scripts/outputs/tagging.py`
 - Test: `tests/outputs/test_tagging.py`
 
@@ -1670,10 +1701,12 @@ git commit -m "feat(outputs): ArtifactMeta + DOCX gain BrainsCandidateId custom 
 ## Task 10: Dashboard sidebar candidate picker
 
 **Files:**
+
 - Modify: `scripts/dashboard/sidebar.py`
 - Test: `tests/dashboard/test_app_import.py` (smoke); add focused tests in a new `tests/dashboard/test_sidebar_candidate_picker.py`
 
 Goal: the sidebar replaces the first/last-name text inputs with:
+
 1. A `st.selectbox` listing all non-archived candidates (showing `First Last`), with the active one pre-selected.
 2. A "+ New candidate" expander that prompts for first/last/focus-areas/healthy-rate/pacing-notes and creates a row via `candidates.create_candidate(...)`.
 3. An "Edit selected" expander for editing the selected candidate's focus areas / healthy rate / pacing notes.
@@ -1718,9 +1751,10 @@ def test_picker_pre_selects_active_candidate(isolated, monkeypatch):
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/dashboard/test_sidebar_candidate_picker.py -v
 ```
+
 Expected: FAILs — sidebar module doesn't have `_resolve_picker_default_index`.
 
 - [ ] **Step 3: Rewrite sidebar.py**
@@ -1791,9 +1825,10 @@ e. Add an "Edit selected" expander mirroring the New form but pre-populated and 
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/dashboard/test_sidebar_candidate_picker.py tests/dashboard/test_app_import.py -v
 ```
+
 Expected: all PASS.
 
 - [ ] **Step 5: Commit**
@@ -1808,6 +1843,7 @@ git commit -m "feat(dashboard): sidebar candidate picker replaces name inputs"
 ## Task 11: Workflow cards drop `for_candidate` input; use active candidate
 
 **Files:**
+
 - Modify: `scripts/dashboard/workflows/create.py`, `edit.py`, `tailor.py`, `cover_letter.py`, `import_.py`
 - Test: `tests/dashboard/test_workflows_card.py`, `tests/dashboard/workflows/test_import.py`
 
@@ -1818,7 +1854,7 @@ For each of the four generator workflow cards (`create.py`, `edit.py`, `tailor.p
 3. Drop the `ProfileNameMissingError` catch (no longer raised by `make_artifact_path` — Task 8 removed that path). Replace with a `NoActiveCandidateError` catch that points the user to the sidebar.
 4. Add a "Switch candidate" caption that names the currently active candidate so users know who the resume will be FOR.
 
-For the fifth workflow, `/brains-import` (`import_.py`, added by v1.7.0 Task 18):
+   For the fifth workflow, `/brains-import` (`import_.py`, added by v1.7.0 Task 18):
 
 5. Remove its `st.text_input("For candidate (optional — leave blank for yourself)")`.
 6. `_resolve_target` and `run_import` resolve the candidate from `get_active_candidate()` instead of the `for_candidate` text. The imported baseline is linked to the active candidate. To import a resume for a brand-new person, the user creates that candidate in the sidebar and switches to them first — consistent with the four generator workflows.
@@ -1856,6 +1892,7 @@ git commit -m "feat(dashboard): all 5 workflows use active candidate; drop for_c
 ## Task 12: Dashboard tabs scope to active candidate
 
 **Files:**
+
 - Modify: `scripts/dashboard/tabs/overview.py`, `tabs/pacing.py`, `tabs/applications.py`, `tabs/resumes.py`, `tabs/cover_letters.py`, `tabs/jds.py`
 - Modify: `scripts/validators/jd_analyzer.py`
 - Test: `tests/dashboard/test_app_overview_render.py`, add focused tests
@@ -1919,6 +1956,7 @@ git commit -m "feat(dashboard): tabs + JD analyzer scope to active candidate"
 ## Task 13: Workflow docs
 
 **Files:**
+
 - Modify: `references/workflows/create.md`, `edit.md`, `tailor.md`, `cover-letter.md`
 
 - [ ] **Step 1: For each doc**, replace the "Is this resume for someone else?" sub-step (added by Plan C) with:
@@ -1929,7 +1967,7 @@ git commit -m "feat(dashboard): tabs + JD analyzer scope to active candidate"
 
 - [ ] **Step 2: Verify reference tests pass:**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/references -q
 ```
 
@@ -1945,17 +1983,20 @@ git commit -m "docs(workflows): replace for_candidate prompt with active-candida
 ## Task 14: Re-scope the drift tracker layer (`lineage.py` + `baseline.py`)
 
 **Files:**
+
 - Modify: `scripts/drift/lineage.py`, `scripts/drift/baseline.py`
 - Test: `tests/drift/test_lineage.py`, `tests/drift/test_baseline.py`
 
 The `scripts/drift/` package (shipped in v1.7.0) scopes candidates by the `for_candidate` text column. Approach B demotes that column in favour of `candidate_id`. This task switches the drift tracker layer's candidate-scope predicates.
 
 **`scripts/drift/lineage.py`:**
+
 - `_resolve_candidate_scope(conn, artifact_uid)` — currently `SELECT for_candidate ...` and returns `{"for_candidate": <value>}`. Change to `SELECT candidate_id ...` returning `{"candidate_id": <value>}`.
 - `get_baseline_snapshot(artifact_uid)` — the baseline lookup `WHERE is_baseline = 1 AND archived_at IS NULL AND ((? IS NULL AND for_candidate IS NULL) OR for_candidate = ?)` becomes `WHERE is_baseline = 1 AND archived_at IS NULL AND candidate_id = ?`. `candidate_id` is a non-null FK after the Task 5 backfill, so the NULL-tolerant predicate is no longer needed — a plain `candidate_id = ?` is correct.
 - `get_candidate_lineage(scope)` — `scope` now carries `candidate_id`; the SQL `WHERE archived_at IS NULL AND ((? IS NULL AND for_candidate IS NULL) OR for_candidate = ?)` becomes `WHERE archived_at IS NULL AND candidate_id = ?`.
 
 **`scripts/drift/baseline.py`:**
+
 - `promote_baseline(artifact_uid, reason)` — resolve scope via `SELECT candidate_id FROM resume_versions WHERE artifact_uid=?`.
 - The "clear existing baseline" `UPDATE ... SET is_baseline=0 WHERE ... for_candidate = ?` becomes `WHERE is_baseline=1 AND archived_at IS NULL AND candidate_id = ?`.
 - The `baseline_history` INSERT now also writes `candidate_id` (keep writing `for_candidate` too — it's a retained denorm cache per the Out-of-scope section): `INSERT INTO baseline_history (for_candidate, candidate_id, artifact_uid, promoted_at, reason) VALUES (?, ?, ?, ?, ?)`.
@@ -1983,12 +2024,14 @@ git commit -m "feat(drift): re-scope lineage + baseline from for_candidate to ca
 ## Task 15: Re-scope the drift dashboard surfaces
 
 **Files:**
+
 - Modify: `scripts/dashboard/tabs/drift.py`, `scripts/dashboard/tabs/overview.py` (drift tile), `scripts/dashboard/tabs/resumes.py` (drift columns)
 - Test: `tests/dashboard/tabs/test_drift_tab_render.py`, `tests/dashboard/prep/test_drift_sparkline.py`
 
 The drift dashboard surfaces build a candidate-scope dict (`{"for_candidate": None}`) and pass it to the drift functions re-scoped in Task 14. This task switches those scope-dict builders to `{"candidate_id": <active candidate id>}`.
 
 - `scripts/dashboard/tabs/drift.py` — `render()` builds `scope = {"for_candidate": None}`. Change to:
+
   ```python
   from scripts.tracker.candidates import get_active_candidate
   active = get_active_candidate()
@@ -1997,6 +2040,7 @@ The drift dashboard surfaces build a candidate-scope dict (`{"for_candidate": No
       return
   scope = {"candidate_id": active.id}
   ```
+
   `_lineage_data(scope)`, `_selected_summary`, and `_field_level_changes` are unchanged — `_lineage_data` just forwards `scope` to `get_candidate_lineage`.
 - `scripts/dashboard/tabs/overview.py` — the `render_drift_tile(scope)` call in `render()` is currently passed `{"for_candidate": None}`. Build `{"candidate_id": active.id}` from the active candidate (the rest of `overview.py`'s active-candidate wiring lands in Task 12 — reuse whatever active-candidate accessor Task 12 established).
 - `scripts/dashboard/tabs/resumes.py` — `_build_resume_rows(scope)` is called with a scope dict; build it as `{"candidate_id": active.id}`.
@@ -2022,6 +2066,7 @@ git commit -m "feat(dashboard): drift surfaces scope by candidate_id"
 ## Task 16: End-to-end smoke + version bump + CHANGELOG
 
 **Files:**
+
 - Create: `tests/test_smoke_two_candidate_session.py`
 - Modify: `scripts/outputs/io.py` (`_SKILL_VERSION`)
 - Modify: `CHANGELOG.md`
@@ -2108,16 +2153,18 @@ def test_two_candidate_session_end_to_end(isolated):
 
 - [ ] **Step 2: Run the test**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/test_smoke_two_candidate_session.py -v
 ```
+
 Expected: PASS.
 
 - [ ] **Step 3: Run the full suite**
 
-```
+```text
 "c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest -q
 ```
+
 Expected: all green.
 
 - [ ] **Step 4: Bump version**

@@ -35,6 +35,7 @@ The venv interpreter is `c:\Brains_Resume_Skill\.venv\Scripts\python.exe`. Run a
 ## Task 1: Migration 0006 — `dashboard_layout` + `playbook_runs` tables
 
 **Files:**
+
 - Create: `scripts/tracker/migrations/0006_dashboard_orchestration.py`
 - Test: `tests/tracker/migrations/test_0006_dashboard_orchestration.py`
 
@@ -214,6 +215,7 @@ git commit -m "feat(tracker): migration 0006 — dashboard_layout + playbook_run
 ## Task 2: Playbook data model
 
 **Files:**
+
 - Create: `scripts/playbooks/__init__.py`
 - Create: `scripts/playbooks/models.py`
 - Test: `tests/playbooks/test_models.py`
@@ -357,6 +359,7 @@ git commit -m "feat(playbooks): PlaybookStep / Playbook / PlaybookRun dataclasse
 ## Task 3: Completion predicates
 
 **Files:**
+
 - Create: `scripts/playbooks/predicates.py`
 - Test: `tests/playbooks/test_predicates.py`
 
@@ -568,6 +571,7 @@ git commit -m "feat(playbooks): completion predicates for handoff steps"
 ## Task 4: The five playbook definitions
 
 **Files:**
+
 - Create: `scripts/playbooks/definitions.py`
 - Test: `tests/playbooks/test_definitions.py`
 
@@ -760,6 +764,7 @@ git commit -m "feat(playbooks): the five playbook definitions"
 ## Task 5: `playbook_runs` CRUD
 
 **Files:**
+
 - Create: `scripts/playbooks/runs.py`
 - Test: `tests/playbooks/test_runs.py`
 
@@ -1046,6 +1051,7 @@ git commit -m "feat(playbooks): playbook_runs CRUD"
 ## Task 6: The runner
 
 **Files:**
+
 - Create: `scripts/playbooks/runner.py`
 - Test: `tests/playbooks/test_runner.py`
 
@@ -1208,6 +1214,7 @@ git commit -m "feat(playbooks): the runner — predicate-driven auto-advance"
 ## Task 7: End-to-end integration test
 
 **Files:**
+
 - Test: `tests/playbooks/test_integration.py`
 
 This task adds no new source — it proves the whole engine works together by

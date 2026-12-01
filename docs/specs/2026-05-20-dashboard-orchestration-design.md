@@ -199,7 +199,7 @@ Forward-only, auto-discovered. New empty tables — no backfill.
 
 **`dashboard_layout`** — per-candidate widget canvas
 
-```
+```text
 id            INTEGER PRIMARY KEY
 candidate_id  INTEGER NOT NULL          -- FK candidates(id)
 widget_key    TEXT    NOT NULL          -- e.g. 'worklist', 'playbook_apply'
@@ -214,7 +214,7 @@ A row with a `widget_key` absent from the current catalog is skipped silently.
 
 **`playbook_runs`** — one row per playbook run
 
-```
+```text
 id            INTEGER PRIMARY KEY
 candidate_id  INTEGER NOT NULL          -- FK candidates(id)
 playbook_key  TEXT    NOT NULL          -- 'apply_to_job' | 'build_resume' | ...
@@ -233,7 +233,7 @@ Index on `(candidate_id, status)`.
 Forward-only. Adds nullable career-intent columns to `candidates` (populated by the
 onboarding clarifying form, §5 step 3):
 
-```
+```text
 career_stage       TEXT    NULL   -- student|first_job|early|mid|senior|executive|returning|career_changer
 direction          TEXT    NULL   -- grow|leadership|pivot|first_role|re_enter
 target_roles       TEXT    NULL   -- JSON list
