@@ -41,6 +41,7 @@ The venv interpreter is `c:\Brains_Resume_Skill\.venv\Scripts\python.exe`. Run a
 ## Task 1: Migration 0007 — email + career-intent columns
 
 **Files:**
+
 - Create: `scripts/tracker/migrations/0007_candidate_intent.py`
 - Test: `tests/tracker/migrations/test_0007_candidate_intent.py`
 
@@ -172,6 +173,7 @@ git commit -m "feat(tracker): migration 0007 — email + career-intent columns"
 ## Task 2: Candidate model + intent CRUD
 
 **Files:**
+
 - Modify: `scripts/tracker/models.py`
 - Modify: `scripts/tracker/candidates.py`
 - Test: `tests/tracker/test_candidate_intent.py`
@@ -446,6 +448,7 @@ git commit -m "feat(tracker): candidate email + career-intent CRUD"
 ## Task 3: The onboarding surface
 
 **Files:**
+
 - Create: `scripts/dashboard/widgets/onboarding.py`
 - Test: `tests/dashboard/widgets/test_onboarding.py`
 
@@ -654,6 +657,7 @@ git commit -m "feat(dashboard): resume-first onboarding surface"
 ## Task 4: Trim the new-candidate form to name + email
 
 **Files:**
+
 - Modify: `scripts/dashboard/sidebar.py`
 - Test: (existing dashboard tests; see Step 3)
 
@@ -723,6 +727,7 @@ git commit -m "feat(dashboard): new-candidate form collects name + email only"
 ## Task 5: Wire the onboarding surface into the Home tab
 
 **Files:**
+
 - Modify: `scripts/dashboard/tabs/home.py`
 - Test: `tests/dashboard/tabs/test_home_onboarding.py`
 
@@ -852,6 +857,7 @@ git commit -m "feat(dashboard): Home tab renders the onboarding surface until in
 ## Task 6: Version bump, CHANGELOG, full-suite green
 
 **Files:**
+
 - Modify: `scripts/outputs/io.py` (`_SKILL_VERSION`), `pyproject.toml`, `CHANGELOG.md`
 
 - [ ] **Step 1: Run the full suite**

@@ -9,6 +9,7 @@
 **Tech Stack:** Python 3.14, SQLite (existing tracker DB), Streamlit (existing dashboard), pytest. No new dependencies.
 
 **References:**
+
 - [references/disclosure-decision-tree.md](../../references/disclosure-decision-tree.md) — the framework itself (default position, six factors, three strengths). Source of truth for all coaching language.
 - [references/workflows/disclosure.md](../../references/workflows/disclosure.md) — procedural steps (a)–(g) for the coaching turn. Needs step (h) added — persist to DB.
 - [output/disclosure-worksheet-2026-05-12-135314.md](../../output/disclosure-worksheet-2026-05-12-135314.md) — exemplar of what a polished worksheet looks like; the new template mirrors its structure.
@@ -64,6 +65,7 @@ CREATE UNIQUE INDEX ux_disclosure_sessions_artifact_uid
 ```
 
 **Design notes:**
+
 - Factor fields are `TEXT` rather than booleans because real answers include nuance ("conditional yes — employer/role dependent" from the May 2026 worksheet). Free text preserves that.
 - `landed_strength` is required (`NOT NULL`) but admits `undecided` so a coaching session that didn't reach a decision can still be recorded.
 - `artifact_uid` follows the existing scheme: nullable for sessions where no document was generated, partial-unique-index so old NULL rows don't collide.
@@ -71,6 +73,7 @@ CREATE UNIQUE INDEX ux_disclosure_sessions_artifact_uid
 - `archived_at` follows the standard soft-delete pattern used elsewhere in the schema.
 
 **Suggestion algorithm (for the dashboard form, mirrors the coaching flow):**
+
 - Count strong-yes answers across factors 1–3 and factor 5.
 - 0 or 1 strong-yes → suggest **non-disclosure** (default).
 - 2 → suggest **neutral signalling**.
@@ -146,6 +149,7 @@ CREATE UNIQUE INDEX ux_disclosure_sessions_artifact_uid
 ## Verification
 
 Before claiming done:
+
 - `pytest tests/tracker/ tests/generators/ tests/dashboard/workflows/test_disclosure.py tests/workflows/test_disclosure_preference_propagation.py` — all green.
 - Full test suite — no regressions.
 - Manual run-through of Task 16 — happy path works.

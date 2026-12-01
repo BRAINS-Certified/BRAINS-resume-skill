@@ -46,6 +46,7 @@ The venv interpreter is `c:\Brains_Resume_Skill\.venv\Scripts\python.exe`. Run a
 ## Task 1: `dashboard_layout` CRUD
 
 **Files:**
+
 - Create: `scripts/dashboard/widgets/__init__.py`, `scripts/dashboard/widgets/layout.py`
 - Test: `tests/dashboard/widgets/__init__.py`, `tests/dashboard/widgets/test_layout.py`
 
@@ -206,6 +207,7 @@ git commit -m "feat(dashboard): dashboard_layout CRUD"
 ## Task 2: Playbook widgets
 
 **Files:**
+
 - Create: `scripts/dashboard/widgets/playbook_widgets.py`
 - Test: `tests/dashboard/widgets/test_playbook_widgets.py`
 
@@ -369,6 +371,7 @@ git commit -m "feat(dashboard): playbook card + in-progress widgets"
 ## Task 3: Worklist widget
 
 **Files:**
+
 - Create: `scripts/dashboard/widgets/worklist.py`
 - Test: `tests/dashboard/widgets/test_worklist.py`
 
@@ -524,6 +527,7 @@ git commit -m "feat(dashboard): worklist widget"
 ## Task 4: Pipeline widget
 
 **Files:**
+
 - Create: `scripts/dashboard/widgets/pipeline.py`
 - Test: `tests/dashboard/widgets/test_pipeline.py`
 
@@ -694,6 +698,7 @@ git commit -m "feat(dashboard): pipeline mini-board widget"
 ## Task 5: Tile widgets
 
 **Files:**
+
 - Create: `scripts/dashboard/widgets/tiles.py`
 - Test: `tests/dashboard/widgets/test_tiles.py`
 
@@ -924,6 +929,7 @@ git commit -m "feat(dashboard): pacing / drift / library-counts / recent-outcome
 ## Task 6: Quick-launch widget
 
 **Files:**
+
 - Create: `scripts/dashboard/widgets/quick_launch.py`
 - Test: `tests/dashboard/widgets/test_quick_launch.py`
 
@@ -1001,6 +1007,7 @@ git commit -m "feat(dashboard): quick-launch widget"
 ## Task 7: Widget catalog + layout resolution
 
 **Files:**
+
 - Create: `scripts/dashboard/widgets/catalog.py`
 - Test: `tests/dashboard/widgets/test_catalog.py`
 
@@ -1192,6 +1199,7 @@ git commit -m "feat(dashboard): widget catalog + layout resolution"
 ## Task 8: The Home tab
 
 **Files:**
+
 - Create: `scripts/dashboard/tabs/home.py`
 - Test: `tests/dashboard/tabs/test_home_tab.py`
 
@@ -1307,6 +1315,7 @@ git commit -m "feat(dashboard): Home tab — widget canvas"
 ## Task 9: Customize mode
 
 **Files:**
+
 - Create: `scripts/dashboard/widgets/customize.py`
 - Test: `tests/dashboard/widgets/test_customize.py`
 
@@ -1435,6 +1444,7 @@ git commit -m "feat(dashboard): Customize mode — add/remove/reorder widgets"
 ## Task 10: Rewire app.py — Home replaces Overview + Workflows
 
 **Files:**
+
 - Modify: `scripts/dashboard/app.py`
 - Delete: `scripts/dashboard/tabs/overview.py`, `scripts/dashboard/tabs/workflows.py`
 - Delete: `tests/dashboard/test_app_overview_render.py`, `tests/dashboard/test_app_workflows_tab.py`
@@ -1600,6 +1610,7 @@ git rm scripts/dashboard/tabs/overview.py scripts/dashboard/tabs/workflows.py te
 Run: `"c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -m pytest tests/dashboard -q`
 
 Inspect every failure. Expected categories and fixes:
+
 - Any test importing `scripts.dashboard.tabs.overview` or `tabs.workflows` — if the test is purely about removed functionality, delete it; if it tests a helper that was *relocated* (e.g. `_drift_tile_summary` is now `scripts.dashboard.widgets.tiles.drift_tile_summary`), update the import.
 - Any non-test module importing `overview`/`workflows` — grep with `"c:\Brains_Resume_Skill\.venv\Scripts\python.exe" -c "import subprocess"` is not needed; instead run a project-wide search for the strings `tabs.overview`, `tabs import` and `render_drift_tile`. The drift tile's only consumer was `overview.py` itself; if any other module imported `overview.render_drift_tile`, repoint it to `scripts.dashboard.widgets.tiles.render_tile_drift`.
 
@@ -1623,6 +1634,7 @@ git commit -m "feat(dashboard): Home tab replaces Overview + Workflows; 9 tabs -
 ## Task 11: Version bump, CHANGELOG, full-suite green
 
 **Files:**
+
 - Modify: `scripts/outputs/io.py` (`_SKILL_VERSION`), `pyproject.toml`, `CHANGELOG.md`
 
 - [ ] **Step 1: Run the full suite**
