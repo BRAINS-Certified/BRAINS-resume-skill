@@ -239,8 +239,8 @@ Opens at `http://localhost:8501`. Press **Ctrl+C** to stop.
 
 ### Eight tabs (v2.x)
 
-- **Home** — the orchestration surface. A widget canvas you can change. It has playbook cards and in-progress runs. It also has a worklist of next actions, a pipeline mini-board, pacing / drift / library-count tiles, quick-launch, and recent outcomes. In customize mode, each candidate can add, remove, and reorder widgets. The layout is saved for each candidate.
-- **Résumés / Cover Letters / JDs** — tagged tables. Each row shows focus areas, an AI-signal score, a link to the source file, and action buttons.
+- **Home** — the orchestration surface. A widget canvas you can change. It has playbook cards and in-progress runs. It also has a computed worklist of next actions, a pipeline mini-board, pacing / drift / library-count tiles, quick-launch, and recent outcomes. In customize mode, each candidate can add, remove, and reorder widgets. The layout is saved for each candidate.
+- **Résumés / Cover Letters / JDs** — tagged tables. Each row shows focus areas, an AI-signal score, a link to the source file, and inline action buttons.
 - **Applications** — table filtered by company, channel, status, or date
 - **Analytics** — results by template and channel
 - **Pacing** — this-week count vs your self-defined healthy weekly rate. Includes a sensory-load notes journal.
@@ -253,7 +253,7 @@ The sidebar has a candidate picker. One install holds many candidate records. Ev
 
 ### How the dashboard talks to Claude Code
 
-- **In-dashboard validators** — de-AI scan, JD analyze, tracker edits, disclosure recording, consolidation diff, final check, and review preview. No Claude Code round-trip.
+- **In-dashboard validators** — de-AI scan, JD analyze, tracker changes (create, read, update, delete), disclosure recording, consolidation diff, final composite check, and review preview. No Claude Code round-trip.
 - **Clipboard hand-off** for LLM-heavy commands — click *"Copy /brains-X"* and paste into Claude Code. Optional audit log at `~/.brains-resume/handoffs/`.
 
 The dashboard uses Incubator Blue with Gold Deep accents. Body text is Atkinson Hyperlegible. The theme is dark. It runs on localhost only. It has no telemetry and no outbound network. The dashboard can change only four things. They are the candidate record, the tracker outcomes, the disclosure_sessions table, and each candidate's Home layout. Résumé, cover-letter, and JD content is read-only.
@@ -324,7 +324,7 @@ Use the slash commands listed above. Or describe your goal in plain language. Th
 2. The skill ships a `.gitignore` template that excludes the output folder and common résumé filenames. This stops you from committing private content by accident.
 3. The first time you use it in a session, the skill shows a plain-language notice. It explains how Claude processes your résumé content.
 4. The LinkedIn ZIP parser extracts only your own data. It skips `Connections.csv`, `messages.csv`, `Invitations.csv`, and any file with data about other people. It logs which files it skipped.
-5. **All persisted state stays local.** The tracker database (`~/.brains-resume/tracker.db`) holds your candidates, JDs, résumé versions, applications, outcomes, and disclosure sessions. Output artifacts live under `~/.brains-resume/outputs/`. None of this is ever sent anywhere. It stays on your machine. Claude processes the résumé content you send during a workflow inside that conversation only. The skill does not store it, except in the tracker rows you choose to create.
+5. **All persisted state stays local.** The tracker database (`~/.brains-resume/tracker.db`) holds candidates, JDs, résumé versions, applications, outcomes, and disclosure sessions. Output artifacts live under `~/.brains-resume/outputs/`. None of this is ever sent anywhere. It stays on your machine. Claude processes the résumé content you send during a workflow inside that conversation only. The skill does not store it, except in the tracker rows you choose to create.
 6. No telemetry. No analytics. No phone-home.
 
 ---
