@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Turn the disclosure coaching flow from a one-off conversation that drops an unlinked PDF into `output/` into a persisted, candidate-linked decision with structured outcomes the rest of the skill can read. The coaching *conversation* keeps happening in Claude Code (it's already good there); the dashboard becomes the place where the outcome is recorded and history is visible.
+**Goal:** Today, disclosure coaching is a one-off conversation. It drops an unlinked PDF into `output/`. Turn it into a saved decision that is linked to the candidate. The outcomes should be structured, so the rest of the skill can read them. The coaching *conversation* keeps happening in Claude Code, where it already works well. The dashboard becomes the place where the outcome is recorded and the history is visible.
 
-**Architecture:** New `disclosure_sessions` SQLite table (migration 0008), a `scripts/tracker/disclosure.py` CRUD module following the `candidates.py` pattern, a disclosure-specific markdown template + PDF generator with traceable artifact UIDs that mirror the resume/cover-letter UID scheme, a rebuilt dashboard surface (record-outcome form + history panel), and read-side hooks in the three downstream skills (`brains-tailor`, `brains-cover-letter`, `brains-review`) that respect the candidate's landed preference and surface what was applied.
+**Architecture:** There are four new parts. The first is a new `disclosure_sessions` SQLite table (migration 0008). The second is a `scripts/tracker/disclosure.py` CRUD module that follows the `candidates.py` pattern. The third is a disclosure-specific markdown template and PDF generator. It gives each file a traceable artifact UID, like the resume and cover-letter UID scheme. The fourth is a rebuilt dashboard surface, with a record-outcome form and a history panel. Three downstream skills (`brains-tailor`, `brains-cover-letter`, `brains-review`) also get read-side hooks. The hooks respect the candidate's landed preference and show what was applied.
 
 **Tech Stack:** Python 3.14, SQLite (existing tracker DB), Streamlit (existing dashboard), pytest. No new dependencies.
 
@@ -78,8 +78,8 @@ CREATE UNIQUE INDEX ux_disclosure_sessions_artifact_uid
 - 0 or 1 strong-yes → suggest **non-disclosure** (default).
 - 2 → suggest **neutral signalling**.
 - 3+ → suggest **explicit disclosure**.
-- Factor 4 yes (need application-stage accommodation) bumps the suggestion one step up (non-disclosure → neutral → explicit) regardless of count, because participation requires some disclosure.
-- Factor 6 yes (professional advice given) is informational — surfaced in the rationale but doesn't change the suggestion (the algorithm doesn't have the content of the advice).
+- Factor 4 yes (need application-stage accommodation) bumps the suggestion one step up (non-disclosure → neutral → explicit). This happens whatever the count is. Taking part requires some disclosure.
+- Factor 6 yes (professional advice given) is informational. It shows in the rationale but does not change the suggestion. The algorithm cannot see what the advice said.
 - Always present as "the framework suggests X — you decide."
 
 ---
@@ -90,7 +90,7 @@ CREATE UNIQUE INDEX ux_disclosure_sessions_artifact_uid
 
 - [ ] **Task 1** — Add `DisclosureSession` dataclass and `DISCLOSURE_STRENGTHS = ("non-disclosure", "neutral", "explicit", "undecided")` tuple to [scripts/tracker/models.py](../../scripts/tracker/models.py). Match the field order to the column order above.
 - [ ] **Task 2** — Write [scripts/tracker/migrations/0008_disclosure_sessions.py](../../scripts/tracker/migrations/0008_disclosure_sessions.py) following the 0005/0007 patterns: `SCHEMA_SQL` module-level constant + `apply(conn)` function.
-- [ ] **Task 3** — Write `tests/tracker/migrations/test_0008_disclosure_sessions.py`: table exists, FK to candidates works, partial unique index rejects duplicate non-null UIDs but allows multiple NULLs, `archived_at` defaults to NULL.
+- [ ] **Task 3** — Write `tests/tracker/migrations/test_0008_disclosure_sessions.py`: the table exists. The FK to candidates works. The partial unique index rejects duplicate non-null UIDs but allows many NULLs. `archived_at` defaults to NULL.
 - [ ] **Task 4** — Write [scripts/tracker/disclosure.py](../../scripts/tracker/disclosure.py) — CRUD module:
   - `create_session(candidate_id, factors: dict, landed_strength, target_employer=None, target_role=None, notes=None, artifact_uid=None) -> int`
   - `get_session(session_id) -> Optional[DisclosureSession]`
@@ -102,37 +102,56 @@ CREATE UNIQUE INDEX ux_disclosure_sessions_artifact_uid
 
 ### Phase 2 — Artifact generation
 
-- [ ] **Task 6** — Write [templates/disclosure_worksheet.md](../../templates/disclosure_worksheet.md). Sections, in order: title with candidate name + prepared date; boundary statements (verbatim from `references/workflows/disclosure.md`); summary paragraph; default position (verbatim); six-factor answers table; suggested strength with reasoning; three-strength reference; practical-fork section ("if your situation has nuance like the example below..."); downstream talking points (interview / post-offer / post-acceptance); recommended next steps; restated boundary statements; trust footer line. Use `{{PLACEHOLDER}}` tokens.
+- [ ] **Task 6** — Write [templates/disclosure_worksheet.md](../../templates/disclosure_worksheet.md). The sections, in order, are listed here. Use `{{PLACEHOLDER}}` tokens.
+  1. Title with candidate name and prepared date.
+  2. Boundary statements (verbatim from `references/workflows/disclosure.md`).
+  3. Summary paragraph.
+  4. Default position (verbatim).
+  5. Six-factor answers table.
+  6. Suggested strength with reasoning.
+  7. Three-strength reference.
+  8. Practical-fork section ("if your situation has nuance like the example below...").
+  9. Downstream talking points (interview / post-offer / post-acceptance).
+  10. Recommended next steps.
+  11. Restated boundary statements.
+  12. Trust footer line.
 - [ ] **Task 7** — Write [scripts/generators/disclosure_worksheet.py](../../scripts/generators/disclosure_worksheet.py):
   - `render_markdown(session: DisclosureSession, candidate: Candidate) -> str` — substitute placeholders.
   - `render_pdf(markdown_path: Path, output_path: Path) -> None` — delegate to `coaching_report_to_pdf` with `include_trust_footer=True`.
   - `generate(session_id: int, output_dir: Path = Path("output")) -> tuple[Path, Path]` — high-level: load session + candidate, write `<candidate_slug>/disclosure-<artifact_uid>.md` and `.pdf`, return both paths. Generates a new `artifact_uid` if the session doesn't have one yet and persists it via `disclosure.set_artifact_uid`.
-- [ ] **Task 8** — Write `tests/generators/test_disclosure_worksheet.py`: markdown render includes every required section verbatim; the safeguarding caveat appears at both top and bottom; PDF renders without exception; output paths follow the `<candidate>/disclosure-<uid>` convention.
+- [ ] **Task 8** — Write `tests/generators/test_disclosure_worksheet.py`: the markdown render includes every required section verbatim. The safeguarding caveat appears at both top and bottom. The PDF renders without exception. Output paths follow the `<candidate>/disclosure-<uid>` convention.
 
 ### Phase 3 — Dashboard surface
 
 - [ ] **Task 9** — Rewrite [scripts/dashboard/workflows/disclosure.py](../../scripts/dashboard/workflows/disclosure.py). Three sections, vertically stacked:
   1. **Header + safeguarding caveat** — verbatim from the workflow spec, displayed every time the page loads.
-  2. **Record a session form** — six text inputs (one per factor, with the factor question as the label, ~3 lines tall each); employer/role inputs; "Suggested strength" derived live from the inputs using the algorithm above; landed-strength select (defaults to suggestion, user can override); notes textarea; "Save session" button → calls `disclosure.create_session`; "Save + generate worksheet" button → also calls `disclosure_worksheet.generate` and offers the PDF for download.
+  2. **Record a session form** — it has these parts:
+     - Six text inputs, one per factor. The factor question is the label. Each is about 3 lines tall.
+     - Employer and role inputs.
+     - "Suggested strength", derived live from the inputs with the algorithm above.
+     - A landed-strength select. It defaults to the suggestion. The user can override it.
+     - A notes textarea.
+     - A "Save session" button. It calls `disclosure.create_session`.
+     - A "Save + generate worksheet" button. It also calls `disclosure_worksheet.generate` and offers the PDF for download.
   3. **Past sessions panel** — table of all non-archived sessions for the active candidate, columns: `created_at`, `target_employer`, `target_role`, `landed_strength`, `worksheet?` (link if `artifact_uid` set), `archive` action.
-- [ ] **Task 10** — Write `tests/dashboard/workflows/test_disclosure.py`: form submission inserts a row; suggestion logic returns the expected strength for representative input combinations; history panel filters by active candidate; archive action soft-deletes only the targeted row.
+- [ ] **Task 10** — Write `tests/dashboard/workflows/test_disclosure.py`: form submission inserts a row. Suggestion logic returns the expected strength for typical input combinations. The history panel filters by active candidate. The archive action soft-deletes only the targeted row.
 
 ### Phase 4 — Workflow integration
 
-- [ ] **Task 11** — Update [references/workflows/disclosure.md](../../references/workflows/disclosure.md). Add step (h) **after** step (f) (worksheet generation) and **before** step (g) (continue offer):
-  - **(h) Persist the session to the tracker.** Call `scripts.tracker.disclosure.create_session(...)` with the candidate's `candidate_id`, the six factor answers, the landed strength, the target employer/role, and any notes. If a worksheet was generated in step (f), pass its `artifact_uid`. Surface to the user: "Your disclosure session has been recorded against your candidate record. The next time you run a resume tailor or review, your landed preference will be applied — and you can see it in the dashboard's Disclosure tab."
+- [ ] **Task 11** — Update [references/workflows/disclosure.md](../../references/workflows/disclosure.md). Add step (h). It goes **after** step (f) (worksheet generation) and **before** step (g) (continue offer).
+  - **(h) Persist the session to the tracker.** Call `scripts.tracker.disclosure.create_session(...)`. Pass the candidate's `candidate_id`, the six factor answers, the landed strength, the target employer/role, and any notes. If step (f) made a worksheet, pass its `artifact_uid`. Surface to the user: "Your disclosure session has been recorded against your candidate record. The next time you run a resume tailor or review, your landed preference will be applied — and you can see it in the dashboard's Disclosure tab."
 - [ ] **Task 12** — Update [references/workflows/tailor.md](../../references/workflows/tailor.md), [references/workflows/cover-letter.md](../../references/workflows/cover-letter.md) (if it exists), and [references/workflows/review.md](../../references/workflows/review.md). At the start of each, read `disclosure.get_latest_for_candidate(active_candidate_id)`. Behaviour by `landed_strength`:
   - **non-disclosure** — strip explicit ND identity references during tailor/edit; flag any during review. Surface: "Applied your non-disclosure preference (recorded YYYY-MM-DD) — removed/flagged: [list]."
   - **neutral** — preserve neutral-signalling language (the framework's reframed competency framing); flag explicit identity language. Surface: "Applied your neutral-signalling preference — kept: [list], flagged: [list]."
   - **explicit** — preserve identity language; do nothing extra. Surface: "Your explicit-disclosure preference is on file — no changes needed."
   - **undecided** or no session — proceed as currently, no preference applied. Surface nothing.
-- [ ] **Task 13** — Write `tests/workflows/test_disclosure_preference_propagation.py` (integration): create a candidate, record a `non-disclosure` session, run the tailor workflow on a resume containing explicit ND identity language, assert the output strips/flags the identity content and the "applied your X preference" line appears.
+- [ ] **Task 13** — Write `tests/workflows/test_disclosure_preference_propagation.py` (integration): create a candidate and record a `non-disclosure` session. Run the tailor workflow on a resume that has explicit ND identity language. Assert that the output strips or flags the identity content. Assert that the "applied your X preference" line appears.
 
 ### Phase 5 — Wrap
 
 - [ ] **Task 14** — Update [STATUS.yml](../../STATUS.yml): `current_milestone: v2.3`, mark workstream `RL` complete, refresh `notes`, drop the disclosure backlog item.
 - [ ] **Task 15** — Update [CHANGELOG.md](../../CHANGELOG.md) (if present) with v2.3 entry.
-- [ ] **Task 16** — Manual smoke: create a candidate, run `/brains-disclosure` end-to-end, check the row in the DB, check the worksheet PDF renders, run `/brains-tailor` and confirm the preference banner appears.
+- [ ] **Task 16** — Manual smoke test. Create a candidate and run `/brains-disclosure` end-to-end. Check the row in the DB. Check that the worksheet PDF renders. Run `/brains-tailor` and confirm the preference banner appears.
 
 ---
 
