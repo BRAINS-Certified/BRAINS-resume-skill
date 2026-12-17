@@ -34,7 +34,7 @@
 
 <!-- readability: target grade 8 (public copy) -->
 
-A Claude Code skill for neurodivergent job-seekers. It helps you review, write, edit, and tailor résumés and cover letters. It also spots bias patterns that screen out ND candidates — in software, and in human review.
+A Claude Code skill for neurodivergent job-seekers. It helps you review, write, edit, and tailor résumés and cover letters. It also spots bias patterns that screen out ND candidates. These show up in software and in human review.
 
 > **Reliable, affirming, inclusive.**
 
@@ -95,7 +95,7 @@ flowchart TD
     classDef bucket fill:#FFFFFF,stroke:#D99518,stroke-width:2px,color:#0A0A0A
 ```
 
-The **Review & coach** bucket feeds the **Author** bucket — disclosure-coaching outcomes are persisted per candidate (v2.3+) and read automatically by every downstream authoring workflow.
+The **Review & coach** bucket feeds the **Author** bucket. Disclosure-coaching outcomes are saved for each candidate (v2.3+). Every later authoring workflow reads them automatically.
 
 ---
 
@@ -202,7 +202,7 @@ The skill walks you through template choice during create, edit, or tailor. See 
 
 ## Tracking applications
 
-The tracker is a local SQLite file at `~/.brains-resume/tracker.db`. It is built the first time you use it. Everything stays on your machine — no telemetry, no outbound network.
+The tracker is a local SQLite file at `~/.brains-resume/tracker.db`. It is built the first time you use it. Everything stays on your machine. There is no telemetry and no outbound network.
 
 The tracker holds:
 
@@ -239,8 +239,8 @@ Opens at `http://localhost:8501`. Press **Ctrl+C** to stop.
 
 ### Eight tabs (v2.x)
 
-- **Home** — the orchestration surface. Customizable widget canvas: playbook cards, in-progress runs, computed next-actions worklist, pipeline mini-board, pacing / drift / library-count tiles, quick-launch, recent outcomes. Customize mode lets each candidate add, remove, and reorder widgets; the layout persists per candidate.
-- **Résumés / Cover Letters / JDs** — tagged tables with focus areas, an AI-signal score per text, links to source files; inline action buttons per row
+- **Home** — the orchestration surface. A widget canvas you can change. It has playbook cards and in-progress runs. It also has a worklist of next actions, a pipeline mini-board, pacing / drift / library-count tiles, quick-launch, and recent outcomes. In customize mode, each candidate can add, remove, and reorder widgets. The layout is saved for each candidate.
+- **Résumés / Cover Letters / JDs** — tagged tables. Each row shows focus areas, an AI-signal score, a link to the source file, and action buttons.
 - **Applications** — table filtered by company, channel, status, or date
 - **Analytics** — results by template and channel
 - **Pacing** — this-week count vs your self-defined healthy weekly rate. Includes a sensory-load notes journal.
@@ -249,14 +249,14 @@ Opens at `http://localhost:8501`. Press **Ctrl+C** to stop.
 
 ### Multi-candidate
 
-The sidebar exposes a candidate picker. One install supports many candidate records — every tab scopes to the active candidate, every JD / résumé / disclosure session lives under that candidate's record. Switch any time from the sidebar; nothing leaks across.
+The sidebar has a candidate picker. One install holds many candidate records. Every tab shows only the active candidate. Each JD, résumé, and disclosure session belongs to one candidate's record. You can switch any time from the sidebar. Nothing leaks across.
 
 ### How the dashboard talks to Claude Code
 
-- **In-dashboard validators** — de-AI scan, JD analyze, tracker CRUD, disclosure recording, consolidation diff, final composite check, review preview. No Claude Code round-trip.
+- **In-dashboard validators** — de-AI scan, JD analyze, tracker edits, disclosure recording, consolidation diff, final check, and review preview. No Claude Code round-trip.
 - **Clipboard hand-off** for LLM-heavy commands — click *"Copy /brains-X"* and paste into Claude Code. Optional audit log at `~/.brains-resume/handoffs/`.
 
-The dashboard uses Incubator Blue with Gold Deep accents. Body text is Atkinson Hyperlegible. The theme is dark. It runs on localhost only. No telemetry. No outbound network. Mutable state is the candidate record, the tracker (outcomes), the disclosure_sessions table, and the per-candidate Home layout. Résumé / cover-letter / JD content is read-only.
+The dashboard uses Incubator Blue with Gold Deep accents. Body text is Atkinson Hyperlegible. The theme is dark. It runs on localhost only. It has no telemetry and no outbound network. The dashboard can change only four things. They are the candidate record, the tracker outcomes, the disclosure_sessions table, and each candidate's Home layout. Résumé, cover-letter, and JD content is read-only.
 
 ---
 
@@ -308,7 +308,7 @@ Or paste your résumé content. The skill picks the review workflow by default w
 I'm applying for a role and I'm not sure whether to disclose that I'm autistic. Can you walk me through the decision?
 ```
 
-The skill runs the full disclosure framework — factors, timing, follow-up talking points — and returns a branded worksheet (markdown + PDF) under `~/.brains-resume/outputs/disclosure/<candidate>/`. From v2.3, the landed strength is recorded against the active candidate's tracker row. Subsequent `/brains-tailor`, `/brains-cover-letter`, and `/brains-review` runs read it and apply it (strip / preserve / flag identity language per your stance), surfacing what they changed so you can see and override. Update or replace your stance any time from the dashboard's Disclosure tab.
+The skill runs the full disclosure framework. It covers factors, timing, and follow-up talking points. It returns a branded worksheet (markdown + PDF) under `~/.brains-resume/outputs/disclosure/<candidate>/`. From v2.3, the landed strength is saved on the active candidate's tracker row. Later `/brains-tailor`, `/brains-cover-letter`, and `/brains-review` runs read it and apply it. They strip, keep, or flag identity language to match your stance. They show what they changed, so you can see it and override it. You can update or replace your stance any time from the dashboard's Disclosure tab.
 
 ### All other workflows
 
@@ -322,16 +322,16 @@ Use the slash commands listed above. Or describe your goal in plain language. Th
 
 1. Output files go to a folder you choose (default `~/.brains-resume/outputs/`, overridable via `BRAINS_OUTPUTS_DIR`). Nothing is written into the skill bundle.
 2. The skill ships a `.gitignore` template that excludes the output folder and common résumé filenames. This stops you from committing private content by accident.
-3. On first use per session, the skill shows a plain-language notice about how your résumé content is processed by Claude.
+3. The first time you use it in a session, the skill shows a plain-language notice. It explains how Claude processes your résumé content.
 4. The LinkedIn ZIP parser extracts only your own data. It skips `Connections.csv`, `messages.csv`, `Invitations.csv`, and any file with data about other people. It logs which files it skipped.
-5. **All persisted state stays local.** The tracker DB (`~/.brains-resume/tracker.db`) holds candidates, JDs, résumé versions, applications, outcomes, and disclosure sessions. Output artifacts live under `~/.brains-resume/outputs/`. None of this is ever sent anywhere — it stays on your machine. Résumé content sent through Claude during a workflow is processed within that conversation only and is not stored by the skill outside the tracker rows you explicitly create.
+5. **All persisted state stays local.** The tracker database (`~/.brains-resume/tracker.db`) holds your candidates, JDs, résumé versions, applications, outcomes, and disclosure sessions. Output artifacts live under `~/.brains-resume/outputs/`. None of this is ever sent anywhere. It stays on your machine. Claude processes the résumé content you send during a workflow inside that conversation only. The skill does not store it, except in the tracker rows you choose to create.
 6. No telemetry. No analytics. No phone-home.
 
 ---
 
 ## Contributing
 
-We welcome help. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. It covers identity-first language, the code of conduct, and how to propose new features or new bias rules.
+We welcome help. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. It covers identity-first language and the code of conduct. It also says how to propose new features or new bias rules.
 
 Want to pitch a project to the BRAINS Incubator? Email **[info@brainscertified.com](mailto:info@brainscertified.com?subject=Incubator%20application%20%E2%80%94%20%5Byour%20name%5D)**. See the [org page](https://github.com/BRAINS-Certified) for the form.
 
